@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pikmin Dekor-Tracker</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0f172a;
+  --accent-text: #ffffff;
+  --ok-bg: #ecfdf5;
+  --ok-text: #047857;
+  --ok-border: #a7f3d0;
+  --warn-bg: #fffbeb;
+  --warn-text: #b45309;
+  --warn-border: #fde68a;
+  --miss-bg: #fef2f2;
+  --miss-text: #b91c1c;
+  --miss-border: #fecaca;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+  padding: 16px;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+h1 { font-size: 1.35rem; font-weight: 700; }
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.stat-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 600;
+}
+.stat-pill.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+.stat-pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+.stat-pill.miss { background: var(--miss-bg); color: var(--miss-text); border-color: var(--miss-border); }
+.controls {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.control-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  min-width: 110px;
+}
+input[type="search"] {
+  flex: 1;
+  min-width: 200px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+button:hover { background: var(--border-light); }
+button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+button.status-toggle.active.s-fehlt { background: var(--miss-bg); color: var(--miss-text); border-color: var(--miss-border); }
+button.status-toggle.active.s-vorhanden { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+button.status-toggle.active.s-fertig { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.card-title-row h2 { font-size: 0.95rem; font-weight: 700; }
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--border-light);
+  color: var(--text-muted);
+}
+.badge.events { background: #eef2ff; color: #4338ca; }
+.badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+.badge.miss { background: var(--miss-bg); color: var(--miss-text); }
+.card-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.types { display: flex; flex-direction: column; gap: 10px; }
+.type-name { font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.chip.status-Fehlt { background: var(--miss-bg); color: var(--miss-text); border-color: var(--miss-border); }
+.chip.status-Vorhanden { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+.chip.status-Fertig { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+.dot-Rot { background: #ef4444; }
+.dot-Gelb { background: #eab308; }
+.dot-Blau { background: #3b82f6; }
+.dot-Lila { background: #8b5cf6; }
+.dot-Weiss { background: #f8fafc; }
+.dot-Rosa { background: #ec4899; }
+.dot-Fels { background: #475569; }
+.dot-Eis { background: #67e8f9; }
+.empty {
+  text-align: center;
+  padding: 32px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+.hidden { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.btn-small { font-size: 0.75rem; padding: 3px 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Pikmin Dekor-Tracker</h1>
+    <div class="stats-bar" id="statsBar"></div>
+  </header>
+
+  <section class="controls">
+    <div class="control-row">
+      <input type="search" id="searchInput" placeholder="Kategorie oder Typ suchen">
+      <div class="actions">
+        <button id="exportBtn">JSON Export</button>
+        <button id="importBtn">JSON Import</button>
+        <input type="file" id="importFile" accept=".json" class="hidden">
+        <button id="resetBtn">Zurücksetzen</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">Bereich</span>
+      <button class="tab-btn active" data-tab="Alle">Alle</button>
+      <button class="tab-btn" data-tab="Orte">Orte</button>
+      <button class="tab-btn" data-tab="Events">Events</button>
+    </div>
+    <div class="control-row">
+      <span class="control-label">Schnellfilter</span>
+      <button class="filter-btn active" data-filter="all">Alle</button>
+      <button class="filter-btn" data-filter="detektor">Detektor</button>
+      <button class="filter-btn" data-filter="vorhanden">Freischalten</button>
+      <button class="filter-btn" data-filter="hide_fertig">Fertige ausblenden</button>
+    </div>
+    <div class="control-row">
+      <span class="control-label">Einträge zeigen</span>
+      <button class="status-toggle active s-fehlt" data-status="Fehlt">Fehlt</button>
+      <button class="status-toggle active s-vorhanden" data-status="Vorhanden">Vorhanden</button>
+      <button class="status-toggle active s-fertig" data-status="Fertig">Fertig</button>
+    </div>
+  </section>
+
+  <main class="cards" id="cardsContainer"></main>
+  <div class="empty hidden" id="emptyState">Keine Einträge für die aktuellen Filter.</div>
+</div>
+
+<script>
+const STORAGE_KEY = 'pikmin_tracker_v3';
+const DEFAULT_DATA = [{"category": "2023-Brille", "section": "Events", "types": [{"name": "2023-Brille", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "2024-Brille", "section": "Events", "types": [{"name": "2024-Brille", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "2025er-Schmuck", "section": "Events", "types": [{"name": "2025er-Schmuck", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "2026er-Schokolade", "section": "Events", "types": [{"name": "2026er-Schokolade", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Am Wasser", "section": "Orte", "types": [{"name": "Köder", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Köder selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Apotheke", "section": "Orte", "types": [{"name": "Zahnbürste", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Zahnbürste selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Vorhanden"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Vorhanden"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Vorhanden"}]}]}, {"category": "Bäckerei", "section": "Orte", "types": [{"name": "Baguette", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Baguette selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Vorhanden"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}]}, {"name": "Gebäck", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}]}]}, {"category": "Bahnhof", "section": "Orte", "types": [{"name": "Papierzug", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Ticket", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fehlt"}]}, {"name": "Ticket selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Fehlt"}]}]}, {"category": "Bali-Schnitzerei", "section": "Events", "types": [{"name": "Bali-Schnitzerei", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Baumarkt", "section": "Orte", "types": [{"name": "Werkzeug", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Berg", "section": "Orte", "types": [{"name": "Berg-Anstecknadel", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Vorhanden"}]}]}, {"category": "Bibliothek/Bücherladen", "section": "Orte", "types": [{"name": "Buch", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Blumenbox zum 4. Geburtstag", "section": "Events", "types": [{"name": "Blumenbox zum 4. Geburtstag", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Blumenkranz", "section": "Events", "types": [{"name": "Blumenkranz", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Boutique", "section": "Orte", "types": [{"name": "Haargummi", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Brücke", "section": "Orte", "types": [{"name": "Brücke-Anstecknadel", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Burger-Bistro", "section": "Orte", "types": [{"name": "Burger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Bushaltestelle", "section": "Orte", "types": [{"name": "Papierbus", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Café", "section": "Orte", "types": [{"name": "Kaffeetasse", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Kaffeetasse selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}, {"color": "Eis", "status": "Vorhanden"}]}]}, {"category": "Calavera", "section": "Events", "types": [{"name": "Calavera", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Cupcake zum 3. Jubiläum", "section": "Events", "types": [{"name": "Cupcake zum 3. Jubiläum", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Curry-Restaurant", "section": "Orte", "types": [{"name": "Curry-Schale", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Eckladen", "section": "Orte", "types": [{"name": "Flaschenkappe", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Snack", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Eis 2024er-Geschmack", "section": "Events", "types": [{"name": "Eis 2024er-Geschmack", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Eis Klassisch", "section": "Events", "types": [{"name": "Eis Klassisch", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Elektroladen", "section": "Orte", "types": [{"name": "Batterie (Variante 1)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Batterie (Variante 2)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Batterie (Variante 3)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Batterie (Variante 4)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Batterie (Variante 5)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Batterie (Variante 6)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Lichterkette (Variante 1)", "items": [{"color": "Gelb", "status": "Fertig"}]}, {"name": "Lichterkette (Variante 2)", "items": [{"color": "Gelb", "status": "Fertig"}]}]}, {"category": "Farbe", "section": "Events", "types": [{"name": "Farbe", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Farbpulver", "section": "Events", "types": [{"name": "Farbpulver", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Fäustling", "section": "Events", "types": [{"name": "Fäustling", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Flughafen", "section": "Orte", "types": [{"name": "Gepäckanhänger", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Fehlt"}]}, {"name": "Spielflugzeug", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Friseur", "section": "Orte", "types": [{"name": "Schere", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Schere selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Vorhanden"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Frühlingssticker", "section": "Events", "types": [{"name": "Frühlingssticker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Geschenksticker (Gold)", "section": "Events", "types": [{"name": "Geschenksticker (Gold)", "items": [{"color": "Weiss", "status": "Fertig"}, {"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}]}]}, {"category": "Goldenes Spielflugzeug", "section": "Events", "types": [{"name": "Goldenes Spielflugzeug", "items": [{"color": "Gelb", "status": "Fertig"}]}]}, {"category": "Halloween-Buntglas", "section": "Events", "types": [{"name": "Halloween-Buntglas", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Halloween-Licht", "section": "Events", "types": [{"name": "Halloween-Licht", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Halloween-Süssigkeit", "section": "Events", "types": [{"name": "Halloween-Süssigkeit", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Hanafuda-Karte (1. Ausgabe)", "section": "Events", "types": [{"name": "Design 1", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}]}, {"name": "Design 2", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}]}, {"name": "Design 3", "items": [{"color": "Lila", "status": "Fehlt"}, {"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}]}, {"name": "Design 4", "items": [{"color": "Gelb", "status": "Fehlt"}, {"color": "Rot", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}]}, {"name": "Design 5", "items": [{"color": "Lila", "status": "Fehlt"}, {"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}]}, {"name": "Design 6", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}]}]}, {"category": "Hanafuda-Karte (2. Ausgabe)", "section": "Events", "types": [{"name": "Design 1", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 2", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 3", "items": [{"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Handglocke", "section": "Events", "types": [{"name": "Handglocke", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Hasenei", "section": "Events", "types": [{"name": "Hasenei", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Herbststicker", "section": "Events", "types": [{"name": "Herbststicker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Hotel", "section": "Orte", "types": [{"name": "Hotel-Annehmlichkeiten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Italienisches Restaurant", "section": "Orte", "types": [{"name": "Pasta", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Pizza", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Käse", "section": "Events", "types": [{"name": "Käse", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Kino", "section": "Orte", "types": [{"name": "Popcorn", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Klompen-Schlüsselanhänger", "section": "Events", "types": [{"name": "Klompen-Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Koppai-Raumanzug", "section": "Events", "types": [{"name": "Koppai-Raumanzug", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}]}]}, {"category": "Koralle", "section": "Events", "types": [{"name": "Koralle", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Koreanisches Restaurant", "section": "Orte", "types": [{"name": "Kimchi", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Fehlt"}]}]}, {"category": "Kosmetik-Laden", "section": "Orte", "types": [{"name": "Kosmetik", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Kunstmuseum", "section": "Orte", "types": [{"name": "Bilderrahmen", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Kürbislaterne", "section": "Events", "types": [{"name": "Kürbislaterne", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Mahjong-Stein", "section": "Events", "types": [{"name": "Design 1", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 2", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 3", "items": [{"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 4", "items": [{"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 5", "items": [{"color": "Weiss", "status": "Fehlt"}]}]}, {"category": "Mexikanisches Restaurant", "section": "Orte", "types": [{"name": "Taco", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Mondkuchen", "section": "Events", "types": [{"name": "Mondkuchen", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Mondneujahr-Verzierung Gold", "section": "Events", "types": [{"name": "Mondneujahr-Verzierung Gold", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Mondneujahr-Verzierung Rot", "section": "Events", "types": [{"name": "Mondneujahr-Verzierung Rot", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Nachmittagstee", "section": "Events", "types": [{"name": "Nachmittagstee", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Nintendo-Konsolen 1980-1995", "section": "Events", "types": [{"name": "Nintendo-Konsolen 1980-1995", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Osechi", "section": "Events", "types": [{"name": "Osechi", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Osterei", "section": "Events", "types": [{"name": "Osterei", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Park", "section": "Orte", "types": [{"name": "Klee selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Vorhanden"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}, {"color": "Eis", "status": "Fehlt"}]}, {"name": "Kleeblatt", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Vierblättriger Klee", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fehlt"}]}, {"name": "Vierblättriger Klee selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Fehlt"}]}]}, {"category": "Partyknaller 2025", "section": "Events", "types": [{"name": "Partyknaller 2025", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Pikmin-4-Raumschiff", "section": "Events", "types": [{"name": "Pikmin-4-Raumschiff", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Post", "section": "Orte", "types": [{"name": "Briefmarke", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Puzzle Erinnerungen an Herbst 2021", "section": "Events", "types": [{"name": "Puzzle Erinnerungen an Herbst 2021", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Puzzle Erinnerungen an Herbst 2024", "section": "Events", "types": [{"name": "Puzzle Erinnerungen an Herbst 2024", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Puzzle Erinnerungen an Sommer 2022", "section": "Events", "types": [{"name": "Puzzle Erinnerungen an Sommer 2022", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Puzzle Erinnerungen an Sommer 2023", "section": "Events", "types": [{"name": "Puzzle Erinnerungen an Sommer 2023", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Ramen-Restaurant", "section": "Orte", "types": [{"name": "Ramen-Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Regentag", "section": "Orte", "types": [{"name": "Blatthut (Variante 1)", "items": [{"color": "Blau", "status": "Fertig"}]}, {"name": "Blatthut (Variante 2)", "items": [{"color": "Blau", "status": "Fertig"}]}, {"name": "Blatthut (Variante 3)", "items": [{"color": "Blau", "status": "Fertig"}]}]}, {"category": "Restaurant", "section": "Orte", "types": [{"name": "Kochmütze", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Kochmütze selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Rio-Karneval", "section": "Events", "types": [{"name": "Rio-Karneval", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Schachfigur", "section": "Events", "types": [{"name": "Schachfigur schwarz", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Schachfigur weiss", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Schneetag", "section": "Orte", "types": [{"name": "Schnee", "items": [{"color": "Blau", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Schnuller", "section": "Events", "types": [{"name": "Schnuller", "items": [{"color": "Rot", "status": "Fertig"}]}]}, {"category": "Schokolade", "section": "Events", "types": [{"name": "Schokolade", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Schreibwarenladen", "section": "Orte", "types": [{"name": "Schreibwaren", "items": [{"color": "Rot", "status": "Vorhanden"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Vorhanden"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Schreine und Tempel", "section": "Orte", "types": [{"name": "Orakelzettelchen (Glück)", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Fehlt"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}]}]}, {"category": "Shaved Ice", "section": "Events", "types": [{"name": "Shaved Ice", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Snack zum 4. Geburtstag", "section": "Events", "types": [{"name": "Snack zum 4. Geburtstag", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Snack zum 5. Geburtstag", "section": "Events", "types": [{"name": "Snack zum 5. Geburtstag", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Snack zum ersten Geburtstag", "section": "Events", "types": [{"name": "Snack zum ersten Geburtstag", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Sneaker-Schlüsselanhänger", "section": "Events", "types": [{"name": "Sneaker-Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Sommersticker", "section": "Events", "types": [{"name": "Sommersticker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Spielkarte", "section": "Events", "types": [{"name": "Design 1", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 2", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 3", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Design 4", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Spielmodul", "section": "Events", "types": [{"name": "Spielmodul", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Spielzeugschmuck zum 5. Geburtstag", "section": "Events", "types": [{"name": "Spielzeugschmuck zum 5. Geburtstag", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Spielzeugskateboard", "section": "Events", "types": [{"name": "Spielzeugskateboard", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Stadion", "section": "Orte", "types": [{"name": "Ball-Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Strand", "section": "Orte", "types": [{"name": "Muschel", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Strasse", "section": "Orte", "types": [{"name": "Sticker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Münze", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Münze selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Super Mario Schlüsselanhänger", "section": "Events", "types": [{"name": "Super Mario Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}]}]}, {"category": "Supermarkt", "section": "Orte", "types": [{"name": "Banane", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Banane selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}]}, {"name": "Pilz", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Surfbrett-Schlüsselanhänger", "section": "Events", "types": [{"name": "Surfbrett-Schlüsselanhänger", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Sushi-Restaurant", "section": "Orte", "types": [{"name": "Sushi", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Süsswarenladen", "section": "Orte", "types": [{"name": "Macaron", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}, {"name": "Donut", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Themenpark", "section": "Orte", "types": [{"name": "Themenpark-Ticket (Variante 1)", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}]}, {"name": "Themenpark-Ticket (Variante 2)", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fehlt"}, {"color": "Blau", "status": "Fertig"}]}]}, {"category": "Universität & College", "section": "Orte", "types": [{"name": "Uni-Wappen Aufnäher", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}]}]}, {"category": "Valentinsalternative-Sticker", "section": "Events", "types": [{"name": "Valentinsalternative-Sticker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Valentinssticker", "section": "Events", "types": [{"name": "Valentinssticker", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Wald", "section": "Orte", "types": [{"name": "Eichelhut", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Eichelhut selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Vorhanden"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}, {"color": "Eis", "status": "Vorhanden"}]}, {"name": "Hirschkäfer", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}, {"name": "Hirschkäfer selten", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fehlt"}, {"color": "Lila", "status": "Vorhanden"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Vorhanden"}, {"color": "Fels", "status": "Vorhanden"}, {"color": "Eis", "status": "Vorhanden"}]}]}, {"category": "Waschsalons & Reinigungen", "section": "Orte", "types": [{"name": "Wäsche-Item", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fehlt"}, {"color": "Rosa", "status": "Fehlt"}, {"color": "Fels", "status": "Fehlt"}]}]}, {"category": "Weihnachtskugel", "section": "Events", "types": [{"name": "Weihnachtskugel", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Wintersticker", "section": "Events", "types": [{"name": "Wintersticker", "items": [{"color": "Rot", "status": "Fehlt"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Winziges Instrument Blaskapelle", "section": "Events", "types": [{"name": "Winziges Instrument Blaskapelle", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}, {"category": "Winziges Instrument Orchester", "section": "Events", "types": [{"name": "Winziges Instrument Orchester", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Wurst", "section": "Events", "types": [{"name": "Wurst", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fehlt"}, {"color": "Eis", "status": "Fertig"}]}]}, {"category": "Zoo", "section": "Orte", "types": [{"name": "Löwenzahn", "items": [{"color": "Rot", "status": "Fertig"}, {"color": "Gelb", "status": "Fertig"}, {"color": "Blau", "status": "Fertig"}, {"color": "Lila", "status": "Fertig"}, {"color": "Weiss", "status": "Fertig"}, {"color": "Rosa", "status": "Fertig"}, {"color": "Fels", "status": "Fertig"}]}]}];
+
+let state = {
+  tab: 'Alle',
+  filter: 'all',
+  visibleStatuses: { Fehlt: true, Vorhanden: true, Fertig: true },
+  search: '',
+  data: loadData()
+};
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return clone(DEFAULT_DATA);
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+  } catch (e) {}
+}
+
+function getCategoryStats(cat) {
+  let total = 0, fertig = 0, vorhanden = 0, fehlt = 0;
+  cat.types.forEach(t => {
+    t.items.forEach(it => {
+      total++;
+      if (it.status === 'Fertig') fertig++;
+      else if (it.status === 'Vorhanden') vorhanden++;
+      else fehlt++;
+    });
+  });
+  return { total, fertig, vorhanden, fehlt };
+}
+
+function getGlobalStats() {
+  let total = 0, fertig = 0, vorhanden = 0, fehlt = 0;
+  state.data.forEach(cat => {
+    const s = getCategoryStats(cat);
+    total += s.total;
+    fertig += s.fertig;
+    vorhanden += s.vorhanden;
+    fehlt += s.fehlt;
+  });
+  return { total, fertig, vorhanden, fehlt };
+}
+
+function cycleStatus(item) {
+  if (item.status === 'Fehlt') item.status = 'Vorhanden';
+  else if (item.status === 'Vorhanden') item.status = 'Fertig';
+  else item.status = 'Fehlt';
+  saveData();
+  render();
+}
+
+function markCategoryComplete(cat) {
+  cat.types.forEach(t => {
+    t.items.forEach(it => { it.status = 'Fertig'; });
+  });
+  saveData();
+  render();
+}
+
+function matchesFilter(cat) {
+  if (state.tab !== 'Alle' && cat.section !== state.tab) return false;
+  const q = state.search.trim().toLowerCase();
+  if (q) {
+    const inCat = cat.category.toLowerCase().includes(q);
+    const inType = cat.types.some(t => t.name.toLowerCase().includes(q));
+    if (!inCat && !inType) return false;
+  }
+  const s = getCategoryStats(cat);
+  if (state.filter === 'detektor' && s.fehlt === 0) return false;
+  if (state.filter === 'vorhanden' && !(s.fehlt === 0 && s.vorhanden > 0)) return false;
+  if (state.filter === 'hide_fertig' && s.fertig === s.total) return false;
+  const hasVisibleItem = cat.types.some(t => t.items.some(it => state.visibleStatuses[it.status]));
+  if (!hasVisibleItem) return false;
+  return true;
+}
+
+function updateStats() {
+  const g = getGlobalStats();
+  const bar = document.getElementById('statsBar');
+  bar.innerHTML = '';
+  const items = [
+    { text: g.total + ' gesamt', cls: '' },
+    { text: g.fertig + ' fertig', cls: 'ok' },
+    { text: g.vorhanden + ' vorhanden', cls: 'warn' },
+    { text: g.fehlt + ' fehlt', cls: 'miss' }
+  ];
+  items.forEach(it => {
+    const span = document.createElement('span');
+    span.className = 'stat-pill ' + it.cls;
+    span.textContent = it.text;
+    bar.appendChild(span);
+  });
+}
+
+function render() {
+  updateStats();
+  const container = document.getElementById('cardsContainer');
+  const empty = document.getElementById('emptyState');
+  container.innerHTML = '';
+  const filtered = state.data.filter(matchesFilter);
+  if (filtered.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  filtered.forEach(cat => {
+    const s = getCategoryStats(cat);
+    const card = document.createElement('article');
+    card.className = 'card';
+
+    const header = document.createElement('div');
+    header.className = 'card-header';
+
+    const titleWrap = document.createElement('div');
+    const titleRow = document.createElement('div');
+    titleRow.className = 'card-title-row';
+
+    const h2 = document.createElement('h2');
+    h2.textContent = cat.category;
+    titleRow.appendChild(h2);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (cat.section === 'Events' ? 'events' : '');
+    badge.textContent = cat.section;
+    titleRow.appendChild(badge);
+
+    const statusPill = document.createElement('span');
+    if (s.fertig === s.total) {
+      statusPill.className = 'badge ok';
+      statusPill.textContent = 'Vollständig';
+    } else if (s.fehlt === 0) {
+      statusPill.className = 'badge warn';
+      statusPill.textContent = 'Vorhanden';
+    } else {
+      statusPill.className = 'badge miss';
+      statusPill.textContent = s.fehlt + ' fehlt';
+    }
+    titleRow.appendChild(statusPill);
+    titleWrap.appendChild(titleRow);
+
+    const sub = document.createElement('div');
+    sub.className = 'card-sub';
+    sub.textContent = s.fertig + '/' + s.total + ' fertig' + (s.vorhanden > 0 ? ' · ' + s.vorhanden + ' vorhanden' : '');
+    titleWrap.appendChild(sub);
+
+    const completeBtn = document.createElement('button');
+    completeBtn.className = 'btn-small';
+    completeBtn.textContent = 'Alle fertig';
+    completeBtn.addEventListener('click', () => markCategoryComplete(cat));
+
+    header.appendChild(titleWrap);
+    header.appendChild(completeBtn);
+    card.appendChild(header);
+
+    const typesWrap = document.createElement('div');
+    typesWrap.className = 'types';
+
+    cat.types.forEach(t => {
+      const visibleItems = t.items.filter(it => state.visibleStatuses[it.status]);
+      if (visibleItems.length === 0) return;
+
+      const tBlock = document.createElement('div');
+      if (cat.types.length > 1 || t.name !== cat.category) {
+        const tName = document.createElement('div');
+        tName.className = 'type-name';
+        tName.textContent = t.name;
+        tBlock.appendChild(tName);
+      }
+
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+
+      visibleItems.forEach(it => {
+        const btn = document.createElement('button');
+        btn.className = 'chip status-' + it.status;
+        btn.title = it.color + ' - ' + it.status;
+        const dot = document.createElement('span');
+        dot.className = 'dot dot-' + it.color;
+        btn.appendChild(dot);
+        const label = document.createElement('span');
+        label.textContent = it.color;
+        btn.appendChild(label);
+        btn.addEventListener('click', () => cycleStatus(it));
+        chips.appendChild(btn);
+      });
+
+      tBlock.appendChild(chips);
+      typesWrap.appendChild(tBlock);
+    });
+
+    card.appendChild(typesWrap);
+    container.appendChild(card);
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tab = btn.dataset.tab;
+    render();
+  });
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.filter = btn.dataset.filter;
+    render();
+  });
+});
+
+document.querySelectorAll('.status-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const st = btn.dataset.status;
+    state.visibleStatuses[st] = !state.visibleStatuses[st];
+    btn.classList.toggle('active', state.visibleStatuses[st]);
+    render();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  state.search = e.target.value;
+  render();
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'pikmin-deko-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (Array.isArray(parsed)) {
+        state.data = parsed;
+        saveData();
+        render();
+      }
+    } catch (err) {
+      alert('Ungültige JSON-Datei.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('Alle lokalen Änderungen auf den Stand der Excel-Datei zurücksetzen?')) {
+    state.data = clone(DEFAULT_DATA);
+    saveData();
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
